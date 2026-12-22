@@ -1204,7 +1204,9 @@ function copyTxt(b,t,lbl){(navigator.clipboard?navigator.clipboard.writeText(t):
 const FB='https://firestore.googleapis.com/v1/projects/uzayli-avi/databases/(default)/documents',FK='AIzaSyCEb-mkRG-5xomLEGaGL477VQqAicwtphg';
 function wkId(d){d=d||new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),dy=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dy);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+(w<10?'0':'')+w}
 async function fbPut(path,nm,sc,wv){const body={fields:{name:{stringValue:nm},score:{integerValue:String(sc)},wave:{integerValue:String(wv)},code:{stringValue:vcode(nm,sc,wv)},ts:{integerValue:String(Date.now())}}};
-  try{const r=await fetch(FB+'/'+path+'/'+encodeURIComponent(nm.toLowerCase())+'?key='+FK,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.ok}catch(_){return false}}
+  const url=FB+'/'+path+'/'+encodeURIComponent(nm.toLowerCase())+'?key='+FK;
+  try{const g=await fetch(url);if(g.ok){const j=await g.json();const old=+(j.fields&&j.fields.score&&j.fields.score.integerValue||0);if(old>=sc)return true}}catch(_){}
+  try{const r=await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.ok}catch(_){return false}}
 async function fbTop(weekly,n){const parent=weekly?FB+'/haftalik/'+wkId():FB;
   const r=await fetch(parent+':runQuery?key='+FK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:weekly?'skor':'skorlar'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:n||10}})});
   if(!r.ok)throw new Error('lb');const j=await r.json();

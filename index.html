@@ -424,7 +424,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 function dayInit(){
   let d=store.get('uzayli-daily');const t=today();
   if(!d||d.d!==t){const ks=Object.keys(DAY);let h=7;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;const ids=[];
-    while(ids.length<3){const k=ks[h%ks.length];if(!ids.includes(k))ids.push(k);h=(h*1103515245+12345)>>>0}
+    let g=0;while(ids.length<3&&g++<200){const k=ks[h%ks.length];if(!ids.includes(k))ids.push(k);h=(Math.imul(h,1103515245)+12345)>>>0}for(const k of ks){if(ids.length>=3)break;if(!ids.includes(k))ids.push(k)}
     d={d:t,ids,done:[],kills:0,rew:false};store.set('uzayli-daily',d)}
   return d;
 }

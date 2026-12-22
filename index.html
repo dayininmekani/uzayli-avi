@@ -858,7 +858,7 @@ function shotUpdate(dt){
     if(s.lk&&!s.lk.dead&&s.lk.x>-20&&s.lk.x<W+20){s.tx=s.lk.x;s.ty=s.lk.y}else s.lk=null;
     {const dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy)||1;s.ux=dx/d;s.uy=dy/d;s.left=d}
     const mv=Math.min(s.left,SHOT_V*dt);s.x+=s.ux*mv;s.y+=s.uy*mv;s.left-=mv;
-    let hitN=null;if(s.left>0)for(const n of ents){if(!hostile(n))continue;if(n.y<top0-6&&n.mode!=='boss')continue;if(Math.hypot(n.x-s.x,n.y-s.y)<n.r+6){hitN=n;break}}
+    let hitN=null;if(s.left>0)for(const n of ents){if(!hostile(n))continue;if(n.type==='bolt'&&s.lk!==n)continue;if(n.y<top0-6&&n.mode!=='boss')continue;if(Math.hypot(n.x-s.x,n.y-s.y)<n.r+6){hitN=n;break}}
     if(hitN||s.left<=0){shots.splice(i,1);impact(s,hitN?hitN.x:s.x,hitN?hitN.y:s.y)}}
 }
 function impact(s,x,y){

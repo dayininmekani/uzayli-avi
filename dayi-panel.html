@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Uzaylı Avı · Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#120a2e;--card:#ffffff10;--acc:#4dffb0;--gold:#ffd24a;--hot:#ff4d6d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:#fff;font:15px/1.4 system-ui,-apple-system,sans-serif;padding:16px 14px 40px;max-width:560px;margin:0 auto}
+h1{font-size:22px;color:var(--acc)}h2{font-size:16px;margin:0 0 10px;color:var(--gold)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+button{font:700 14px system-ui;background:var(--acc);color:#0b1a14;border:0;border-radius:999px;padding:9px 16px;cursor:pointer}
+button.g{background:#ffffff1c;color:#fff}button.on{background:var(--gold);color:#1a0e3d}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:#ffffff0d;border-radius:12px;padding:10px}.kpi b{display:block;font-size:26px}.kpi span{font-size:12px;opacity:.75}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:12px}
+.bar .tr{display:flex;flex-direction:column;gap:2px}
+.bar i{display:block;height:9px;border-radius:5px;min-width:2px}
+.lg{display:flex;gap:12px;font-size:12px;margin-bottom:8px;flex-wrap:wrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12px;opacity:.7;padding:4px}
+td{padding:7px 4px;border-top:1px solid #ffffff14}td.n{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.r{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--acc)}.bad{color:var(--hot);font-weight:700}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.note{font-size:12px;opacity:.7;margin-top:8px}
+#err{color:var(--hot);font-weight:700;margin-bottom:10px}
+</style></head><body>
+<div class="top"><h1>🛸 Uzaylı Avı · Admin</h1><button id="rf">Yenile</button></div>
+<p id="err"></p>
+<div class="card"><h2>Bugün</h2><div class="kpis">
+  <div class="kpi"><b id="k1">–</b><span>Oyuna giren kişi</span></div>
+  <div class="kpi"><b id="k2">–</b><span>Başlayan oyun</span></div>
+  <div class="kpi"><b id="k3">–</b><span>Biten oyun</span></div>
+  <div class="kpi"><b id="k4">–</b><span>Toplam oyuncu (tüm zamanlar)</span></div>
+</div><p class="note" id="upd"></p></div>
+<div class="card"><h2>Son 7 gün</h2>
+  <div class="lg"><span><i style="background:#5ad1ff"></i>Giren kişi</span><span><i style="background:#4dffb0"></i>Başlayan oyun</span><span><i style="background:#ffd24a"></i>Biten oyun</span></div>
+  <div class="bars" id="bars"></div>
+  <p class="note">Linke kaç kişi bastı ve nereden geldi: itch.io → Dashboard → Analytics</p></div>
+<div class="card"><h2>Sıralama</h2>
+  <div class="tabs"><button class="on" data-w="1">Bu hafta</button><button class="g" data-w="0">Tüm zamanlar</button></div>
+  <table><thead><tr><th>#</th><th>Oyuncu</th><th style="text-align:right">Skor</th><th style="text-align:right">Dalga</th><th>Kod</th><th>Zaman</th></tr></thead><tbody id="tb"></tbody></table>
+  <p class="note">✅ kod tutuyor · ❌ kod tutmuyor (skor elle değiştirilmiş olabilir)</p></div>
+<script>
+const FB='https://firestore.googleapis.com/v1/projects/uzayli-avi/databases/(default)/documents',FK='AIzaSyCEb-mkRG-5xomLEGaGL477VQqAicwtphg';
+const $=i=>document.getElementById(i),fmt=v=>Number(v).toLocaleString('tr-TR');
+const vcode=(n,s,w)=>{let h=2166136261;for(const c of 'dayi\u2615'+String(n).toLowerCase()+'|'+s+'|'+w+'|1453'){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().slice(-5)};
+function wkId(d){d=d||new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),dy=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dy);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+(w<10?'0':'')+w}
+const dayStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function post(url,body){const r=await fetch(url+'?key='+FK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r.json()}
+const eq=(f,v)=>({fieldFilter:{field:{fieldPath:f},op:'EQUAL',value:{stringValue:v}}});
+async function count(coll,filters,parent){const where=filters.length>1?{compositeFilter:{op:'AND',filters}}:filters[0];
+  const j=await post((parent||FB)+':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:coll}],...(where?{where}:{})},aggregations:[{alias:'n',count:{}}]}});
+  return +(((j[0]||{}).result||{}).aggregateFields||{}).n?.integerValue||0}
+async function top(weekly){const parent=weekly?FB+'/haftalik/'+wkId():FB;
+  const j=await post(parent+':runQuery',{structuredQuery:{from:[{collectionId:weekly?'skor':'skorlar'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:500}});
+  return (Array.isArray(j)?j:[]).filter(x=>x.document).map(x=>{const f=x.document.fields||{},g=k=>f[k]?(f[k].stringValue??f[k].integerValue):'';return{n:String(g('name')),s:+g('score')||0,w:+g('wave')||0,c:String(g('code')),t:+g('ts')||0}})}
+let weekly=true;
+async function loadTop(){const tb=$('tb');tb.innerHTML='<tr><td colspan="6">Yükleniyor…</td></tr>';
+  try{const rows=await top(weekly);tb.innerHTML='';
+    if(!rows.length){tb.innerHTML='<tr><td colspan="6">Henüz skor yok.</td></tr>';return}
+    rows.forEach((r,i)=>{const tr=document.createElement('tr'),ok=vcode(r.n,r.s,r.w)===r.c;
+      const cells=[['',String(i+1)],['n','@'+r.n],['r',fmt(r.s)],['r',String(r.w)],[ok?'ok':'bad',ok?'✅':'❌'],['',r.t?new Date(r.t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'']];
+      for(const[c,t]of cells){const td=document.createElement('td');if(c)td.className=c;td.textContent=t;tr.append(td)}tb.append(tr)})}
+  catch(e){tb.innerHTML='';$('err').textContent='Sıralama okunamadı: '+e.message}}
+async function loadStats(){$('err').textContent='';
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayStr(d)});
+  try{
+    const res=await Promise.all(days.map(async d=>[await count('tekil',[eq('day',d)]),await count('olay',[eq('day',d),eq('t','play')]),await count('olay',[eq('day',d),eq('t','end')])]));
+    const last=res[6];$('k1').textContent=fmt(last[0]);$('k2').textContent=fmt(last[1]);$('k3').textContent=fmt(last[2]);
+    $('k4').textContent=fmt(await count('skorlar',[null].filter(Boolean)));
+    const mx=Math.max(1,...res.flat()),bars=$('bars');bars.innerHTML='';
+    res.forEach((r,i)=>{const row=document.createElement('div');row.className='bar';const lb=document.createElement('span');lb.textContent=days[i].slice(5).split('-').reverse().join('.')+' · '+r[0];
+      const trk=document.createElement('div');trk.className='tr';
+      [['#5ad1ff',r[0]],['#4dffb0',r[1]],['#ffd24a',r[2]]].forEach(([c,v])=>{const b=document.createElement('i');b.style.background=c;b.style.width=(v/mx*100)+'%';b.title=v;trk.append(b)});
+      row.append(lb,trk);bars.append(row)});
+    $('upd').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR');
+  }catch(e){$('err').textContent='İstatistik okunamadı: '+e.message}}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;weekly=b.dataset.w==='1';
+  document.querySelectorAll('.tabs button').forEach(x=>{x.className=(x===b)?'on':'g'});loadTop()};
+$('rf').onclick=()=>{loadStats();loadTop()};
+loadStats();loadTop();
+</script></body></html>

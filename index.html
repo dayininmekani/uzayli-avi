@@ -1311,15 +1311,18 @@ const isMe=r=>myName&&r.n.toLowerCase()===myName.toLowerCase();
 function renderLB(ol,rows,lim){ol.innerHTML='';rows.slice(0,lim).forEach((r,i)=>{const li=document.createElement('li');if(isMe(r))li.className='me';
   const a=document.createElement('span');a.className='r';a.textContent=['🥇','🥈','🥉'][i]||String(i+1);
   const b=document.createElement('span');b.className='n';b.textContent='@'+r.n;
-  const c=document.createElement('span');c.className='s';c.textContent=fmt(r.s);li.append(a,b,c);ol.append(li)})}
+  const c=document.createElement('span');c.className='s';c.textContent=fmt(r.s);li.append(a,b,c);ol.append(li)});
+  const mi=rows.findIndex(isMe);if(mi>=lim){const gap=document.createElement('li');gap.style.cssText='justify-content:center;opacity:.6;background:none';gap.textContent='⋯';ol.append(gap);
+    const r=rows[mi],li=document.createElement('li');li.className='me';const a=document.createElement('span');a.className='r';a.textContent=String(mi+1);
+    const b=document.createElement('span');b.className='n';b.textContent='@'+r.n+' (sen)';const c=document.createElement('span');c.className='s';c.textContent=fmt(r.s);li.append(a,b,c);ol.append(li)}}
 let lbWeekly=true;
 function openLB(){['menu','over'].forEach(i=>$(i).hidden=true);$('lb').hidden=false;loadLB()}
 async function loadLB(){$('lbt').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.w==='1')===lbWeekly));$('lbn').textContent='Yükleniyor…';$('lbl').innerHTML='';
-  try{const rows=await fbTop(lbWeekly,10);renderLB($('lbl'),rows,10);$('lbn').textContent=rows.length?(lbWeekly?'Haftanın 1.\'si pazar günü Çay Günü\'nde başköşeye oturur!':'Efsaneler listesi'):'Henüz skor yok. İlk sen ol!'}
+  try{const rows=await fbTop(lbWeekly,300);renderLB($('lbl'),rows,10);$('lbn').textContent=rows.length?(lbWeekly?'Haftanın 1.\'si pazar günü Çay Günü\'nde başköşeye oturur!':'Efsaneler listesi'):'Henüz skor yok. İlk sen ol!'}
   catch(_){$('lbn').textContent='Skor tablosuna şu an bağlanılamadı.'}}
 $('lbt').onclick=e=>{const b=e.target.closest('button');if(b){lbWeekly=b.dataset.w==='1';loadLB()}};
 $('lbb').onclick=openLB;$('lbfull').onclick=()=>{lbWeekly=true;openLB()};
-async function miniLB(){try{const rows=await fbTop(true,50);renderLB($('lbml'),rows,5);const i=rows.findIndex(isMe);
+async function miniLB(){try{const rows=await fbTop(true,300);renderLB($('lbml'),rows,5);const i=rows.findIndex(isMe);
   $('lbmn').textContent=i>=0?('Bu hafta '+(i+1)+'. sıradasın!'+(i>0?' 1.\'ye '+fmt(rows[0].s-rows[i].s+1)+' puan kaldı.':' 👑 Zirve senin!')):(rows.length?'Henüz listede yoksun, bir el daha!':'İlk skoru sen yaz!')}
   catch(_){$('lbmn').textContent='Skor tablosuna şu an bağlanılamadı.'}}
 const dayId=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};

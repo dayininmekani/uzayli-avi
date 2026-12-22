@@ -53,12 +53,12 @@ const eq=(f,v)=>({fieldFilter:{field:{fieldPath:f},op:'EQUAL',value:{stringValue
 async function count(coll,filters,parent){const where=filters.length>1?{compositeFilter:{op:'AND',filters}}:filters[0];
   const j=await post((parent||FB)+':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:coll}],...(where?{where}:{})},aggregations:[{alias:'n',count:{}}]}});
   return +(((j[0]||{}).result||{}).aggregateFields||{}).n?.integerValue||0}
-async function top(weekly){const parent=weekly?FB+'/haftalik/'+wkId():FB;
+async function topList(weekly){const parent=weekly?FB+'/haftalik/'+wkId():FB;
   const j=await post(parent+':runQuery',{structuredQuery:{from:[{collectionId:weekly?'skor':'skorlar'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:500}});
   return (Array.isArray(j)?j:[]).filter(x=>x.document).map(x=>{const f=x.document.fields||{},g=k=>f[k]?(f[k].stringValue??f[k].integerValue):'';return{n:String(g('name')),s:+g('score')||0,w:+g('wave')||0,c:String(g('code')),t:+g('ts')||0}})}
 let weekly=true;
 async function loadTop(){const tb=$('tb');tb.innerHTML='<tr><td colspan="6">Yükleniyor…</td></tr>';
-  try{const rows=await top(weekly);tb.innerHTML='';
+  try{const rows=await topList(weekly);tb.innerHTML='';
     if(!rows.length){tb.innerHTML='<tr><td colspan="6">Henüz skor yok.</td></tr>';return}
     rows.forEach((r,i)=>{const tr=document.createElement('tr'),ok=vcode(r.n,r.s,r.w)===r.c;
       const cells=[['',String(i+1)],['n','@'+r.n],['r',fmt(r.s)],['r',String(r.w)],[ok?'ok':'bad',ok?'✅':'❌'],['',r.t?new Date(r.t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'']];

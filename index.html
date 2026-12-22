@@ -457,9 +457,9 @@ const TALK={
  cay:['Çayımı aldım, geliyorum yeğenim!','Dayın burada, ateş serbest!','Bir çay içtim, kendime geldim!','Demli çay, keskin nişan!','İkimiz bir ordu ederiz!','Çekilin, dayı geliyor!'],
  wave:['Yeni dalga geliyor, hazır ol!','Dalga dalga geliyorlar!','Bunlar bitmez yeğenim!','Bir dalga daha, dayan!','Hiç akıllanmıyorlar!'],
  idle:['Bu uzaylılar da hiç durmuyor!','Muhtar nerede bu kargaşada?','Çayım soğumasın yeğenim!','Ay da bugün pek parlak!','Astronotlara dikkat, vurma ha!','Altını kasaya koymayı unutma!','Kasayı riske atma, ben demedim!','Bizim mahalleye kimse giremez!','Kahvehanede seni konuşuyorlar!','Gökten çay düşerse kap ha!','Bunlar bizim çayın kokusuna geliyor!','Yeğenim, sağ el mi sol el mi?']
-};const lastT={};let idleT=10;
+};const lastT={};let idleT=16;
 function say(k,pri){const a=TALK[k];let s,g=0;do{s=a[Math.floor(Math.random()*a.length)]}while(a.length>1&&s===lastT[k]&&g++<9);lastT[k]=s;dTalk(s,pri)}
-function dTalk(s,pri){const nw=performance.now();if(!pri&&nw-lastTalk<4500)return;lastTalk=nw;talk={s,t:2.6};idleT=Math.max(idleT,9)}
+function dTalk(s,pri){const nw=performance.now();if(!pri&&nw-lastTalk<4500)return;lastTalk=nw;talk={s,t:2.1};idleT=Math.max(idleT,12)}
 let hs=0,shake=0,flash=0,tD=0,tH=0,aimX=0,aimY=0,aim=-Math.PI/2,firstAstro=true;
 let curShape='std',kick=0,muz=0,pot=0,risk=false,vaultT=0,rcard=null,bossDim=0,bossShield=false,turboLives=3,lostPot=0;
 let pw={triple:0,slow:0,shield:0,guard:0,turbo:0},st={},runDone=new Set(),fleets=0,runGold=0,goldLock=0,missRun=0,hold=null,holdT=0;
@@ -692,7 +692,7 @@ $('vtake').onclick=()=>vaultChoose(false);$('vrisk').onclick=()=>vaultChoose(tru
 function start(){
   prevBest=best;recShown=false;try{logPlay()}catch(_){}
   running=true;paused=false;score=0;lives=3;combo=0;mult=1;wave=0;phase='calm';phaseT=1;
-  cayT=12+R()*6;helpCd=0;talk=null;lastTalk=0;idleT=10;setTimeout(()=>{if(running)say('start',1)},900);
+  cayT=12+R()*6;helpCd=0;talk=null;lastTalk=0;idleT=16;setTimeout(()=>{if(running)say('start',1)},900);
   ents=[];parts=[];pops=[];lasers=[];edges=[];queue=[];hs=0;tD=tH=0;firstAstro=true;vig=0;flash=0;shake=0;brkUntil=0;
   clearBanner();$('cb').textContent='';$('cb').className='';$('chips').innerHTML='';
   pw={triple:0,slow:0,shield:0,guard:0,turbo:0};runDone=new Set();
@@ -870,7 +870,7 @@ function update(dt){
   if(hold&&(holdT-=dt)<=0){holdT=SP.rate;queue.push({x:hold.x,y:hold.y,auto:true})}
   if((chipT-=dt)<=0){chipT=.1;chips()}
   if(talk&&(talk.t-=dt)<=0)talk=null;
-  if(running&&!talk&&(idleT-=dt)<=0){idleT=13+R()*8;say('idle')}
+  if(running&&!talk&&(idleT-=dt)<=0){idleT=22+R()*10;say('idle')}
   if(running){
     if((cayT-=dt)<=0){cayT=24+R()*14;dropPw(W*(.25+R()*.5),top0,['cay']);banner('Dayı çay yolladı · vur, kap!','good')}
     if(pw.cay>0&&(helpCd-=dt)<=0){helpCd=.3;const hx=W*.24,hy=H-34;let b=null,bd=1e9;
@@ -992,12 +992,13 @@ function drawCay(g,n,now){
   g.restore();
 }
 function drawTalk(g){
-  if(!talk)return;const a=Math.min(1,talk.t/.3,(2.6-talk.t)/.15+.0001);g.save();g.globalAlpha=Math.max(0,Math.min(1,a));
-  g.font='bold 15px Rubik,sans-serif';const tw=Math.min(W-120,g.measureText(talk.s).width);const by=H-(TOWN?TOWN.h:120)-62,bx=74;
-  g.fillStyle='#fff';g.beginPath();g.roundRect?g.roundRect(bx,by,tw+26,40,14):g.rect(bx,by,tw+26,40);g.fill();
-  g.beginPath();g.moveTo(bx+4,by+26);g.lineTo(bx-10,by+38);g.lineTo(bx+18,by+34);g.fill();
-  g.fillStyle='#1a0e3d';g.textBaseline='middle';g.textAlign='left';g.fillText(talk.s,bx+13,by+21,W-120);
-  if(DIMG.complete&&DIMG.naturalWidth){const dh=86,dw=dh*DIMG.naturalWidth/DIMG.naturalHeight;g.drawImage(DIMG,bx-dw-2,by-6,dw,dh)}
+  if(!talk)return;const a=Math.max(0,Math.min(1,talk.t/.3,(2.1-talk.t)/.15));g.save();g.globalAlpha=a*.92;
+  g.font='bold 13px Rubik,sans-serif';const tw=Math.min(W-90,g.measureText(talk.s).width);const by=top0+2,bx=12,h=32,fw=34;
+  g.fillStyle='#fff';g.beginPath();g.roundRect?g.roundRect(bx,by,tw+fw+22,h,16):g.rect(bx,by,tw+fw+22,h);g.fill();
+  g.save();g.beginPath();g.arc(bx+18,by+16,13,0,7);g.clip();g.fillStyle='#ffd9a8';g.fillRect(bx+5,by+3,26,26);
+  if(DIMG.complete&&DIMG.naturalWidth){const nw=DIMG.naturalWidth,nh=DIMG.naturalHeight,sw=nw*.5,sh=sw;g.drawImage(DIMG,nw*.32,nh*.02,sw,sh,bx+3,by+1,30,30)}
+  g.restore();
+  g.fillStyle='#1a0e3d';g.textBaseline='middle';g.textAlign='left';g.fillText(talk.s,bx+fw+8,by+h/2+1,W-90);
   g.restore();
 }
 function drawPw(g,n,now){
